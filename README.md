@@ -18,20 +18,16 @@
 
 ---
 
-## Supported Router Models (`6x11` AX6000 Series)
+## Target Router (`JioRouter 6x11` AX6000 Series)
 
-Designed for **JioRouter AX6000 (`JIDU6x11` / `6x11` series)** running Qualcomm `ipq95xx` hardware and stock Jio firmware (`R3.0+`):
+Designed for **JioRouter `6x11` Series** (`Qualcomm IPQ95xx` AX6000) running stock Jio firmware (`R3.0+`):
 
-| Model / Variant | Target SoC | Stock Web IP | Default Credentials | OpenWrt RAM IP |
+| Series | Target SoC | Stock Web IP | Default Login | OpenWrt RAM IP |
 | :--- | :--- | :--- | :--- | :--- |
-| **JIDU6111** (`6111`) | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
-| **JIDU6411** (`6411`) | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
-| **JIDU6811** (`6811`) | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
-| **JIDU6911** (`6911`) | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
-| **JIDU6J11** (`6J11`) | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
+| **JioRouter `6x11`** | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
 
 > [!NOTE]
-> The bundled image (`openwrt-qualcommbe-ipq95xx-jiorouter6j11_ax6000-jidu6j11-*`) is built for `qualcommbe/ipq95xx` `6x11` AX6000 boards. Before flashing any new board variant, the script runs full UBI, MTD size, U-Boot environment, and SHA-256 pre-flight checks automatically and saves all 32 partitions first.
+> The bundled image (`openwrt-qualcommbe-ipq95xx-jiorouter6j11_ax6000-jidu6j11-*`) is built for `qualcommbe/ipq95xx` `6x11` boards. Before flashing, the script runs full UBI, MTD size, U-Boot environment, and SHA-256 pre-flight checks automatically and saves all 32 partitions first.
 
 ---
 
@@ -97,11 +93,3 @@ flowchart LR
 
 > [!WARNING]
 > **Do not power off or unplug the router** during `ubiformat` (Step 3/4) or during the final `sysupgrade.bin` flash in LuCI. Always keep the generated `backups\6J11_Backup_...` folder safe on your PC.
-
----
-
-## Troubleshooting
-
-- **Router not reachable at `192.168.31.1`:** Ensure Ethernet is plugged into a LAN port (not WAN) and Wi-Fi isn't routing `192.168.31.x` elsewhere.
-- **OpenWrt page didn't open automatically after Step 4/4:** Wait ~30 seconds, check that your PC Ethernet adapter has received a `192.168.1.x` IP, and open `http://192.168.1.1/cgi-bin/luci/admin/system/flash` manually.
-- **Fresh Windows PC without Python:** Make sure the PC temporarily has internet (e.g., via Wi-Fi) during Step `[0/4]` so `winget` and `pip` can auto-install Python 3 + dependencies before flashing.
