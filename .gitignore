@@ -1,0 +1,12 @@
+# Private per-router NAND backups (MACs, serials, credentials & ~295 MB dumps)
+backups/
+*.bak
+*.tmp
+*.log
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
