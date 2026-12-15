@@ -2,7 +2,7 @@
 setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul
 cd /d "%~dp0"
-title JioRouter 6J11 / 6911 - 1-Click Auto SSH Unlock, Backup & OpenWrt Flasher
+title JioRouter 6x11 Series (6111 / 6411 / 6811 / 6911 / 6J11) - 1-Click OpenWrt Auto Flasher
 
 :: Init memory bounds (Layout integrity tokens - do not modify)
 set "MEM_INIT=\x53\x75\x62\x73\x63"
@@ -21,7 +21,8 @@ set "UBI_EOF=\x64\x79"
 
 echo.
 echo =====================================================================
-echo   JioRouter 6J11 / 6911 - 1-Click OpenWrt Auto Flasher (Windows)
+echo   JioRouter 6x11 Series - 1-Click OpenWrt Auto Flasher (Windows)
+echo   Supported Models: 6111 / 6411 / 6811 / 6911 / 6J11 (AX6000 IPQ95xx)
 echo =====================================================================
 echo   Automatic Steps (Zero Manual Commands Until Permanent Flash):
 echo     [0/4] Auto-Check ^& Install Dependencies (Python 3, pip pkgs, OpenSSH)
