@@ -32,8 +32,8 @@ Requirements:
 
 
 Usage:
-  python3 maxshell_daddy.py admin:"Jiocentrum"@192.168.31.1
-  python3 maxshell_daddy.py admin:"Jiocentrum"@192.168.31.1 -ssh
+  python3 maxshell_daddy.py admin:"Admin@2002"@192.168.31.1
+  python3 maxshell_daddy.py admin:"Admin@2002"@192.168.31.1 -ssh
 
 Options:
   -c '
@@ -59,7 +59,7 @@ while i < len(sys.argv):
 if not all(k in a for k in ["u","p","h"]):
     print("[-] Use: maxshell.py username:password@ip"); sys.exit(1)
 
-H, W, SSH_PASS = a["h"], f"https://{a['h']}/WCGI", "Jiocentrum"
+H, W, SSH_PASS = a["h"], f"https://{a['h']}/WCGI", "Admin@2002"
 
 def api_req(m, p=None):
     d = {"jsonrpc":"2.0","method":m}
@@ -118,13 +118,13 @@ logged_in = True
 st = api("getSessionStatus").get("status")
 if st != "OK":
     print("[!] Setup wait second....")
-    api("setFactoryReset", {"adminPassword":"Jiocentrum","confirmAdminPassword":"Jiocentrum",
+    api("setFactoryReset", {"adminPassword":"Admin@2002","confirmAdminPassword":"Admin@2002",
                            "guestPassword":"Guest@07","confirmGuestPassword":"Guest@07"})
     time.sleep(1)
     s = requests.Session(); s.verify=False; s.headers["Content-Type"]="application/json"
-    ok2, msg2 = do_login("admin", "Jiocentrum")
+    ok2, msg2 = do_login("admin", "Admin@2002")
     if not ok2: print(f"[-] {msg2}"); sys.exit(1)
-    print(">>> Setup completed, login id: admin ; password: Jiocentrum")
+    print(">>> Setup completed, login id: admin ; password: Admin@2002")
 
 if a.get("cmd"):
     c = a["cmd"]

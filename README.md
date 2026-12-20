@@ -22,9 +22,9 @@
 
 Designed for **JioRouter `6x11` Series** (`Qualcomm IPQ95xx` AX6000) running stock Jio firmware (`R3.0+`):
 
-| Series | Target SoC | Stock Web IP | Default Login | OpenWrt RAM IP |
+| Series | Target SoC | Stock Web IP | Admin Login (After Setup) | OpenWrt RAM IP |
 | :--- | :--- | :--- | :--- | :--- |
-| **JioRouter `6x11`** | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Jiocentrum` | `http://192.168.1.1` |
+| **JioRouter `6x11`** | Qualcomm `ipq95xx` | `https://192.168.31.1` | `admin` / `Admin@2002` | `http://192.168.1.1` |
 
 > [!NOTE]
 > The bundled image (`openwrt-qualcommbe-ipq95xx-jiorouter6j11_ax6000-jidu6j11-*`) is built for `qualcommbe/ipq95xx` `6x11` boards. Before flashing, the script runs full UBI, MTD size, U-Boot environment, and SHA-256 pre-flight checks automatically and saves all 32 partitions first.
@@ -75,11 +75,11 @@ flowchart LR
 
 ### 1. Prepare Stock Jio Router
 1. Factory-reset your Jio `6x11` router and connect an Ethernet cable from a router **LAN port** to your Windows PC.
-2. Open `https://192.168.31.1` in a browser and finish the initial setup wizard if not already done (default admin password after reset: **`Jiocentrum`**).
+2. Open `https://192.168.31.1` in a browser, finish the initial stock setup wizard, and set the new admin password to **`Admin@2002`** (stock Jio requires setting a new password after reset before SSH unlock can run).
 
 ### 2. Run 1-Click Auto Flasher
 1. Double-click **`Start_6J11_Auto_Flash.bat`**.
-2. Press **`ENTER`** to accept the default Jio admin password (`Jiocentrum`), or enter your custom password.
+2. Press **`ENTER`** to use the setup Jio admin password (`Admin@2002`), or type your custom password.
 3. Type **`Y`** when prompted to start the automatic sequence.
 4. Wait until Step `[4/4]` finishes — the router will reboot into OpenWrt RAM at **`http://192.168.1.1/`** and your browser will automatically open the **Flash Firmware** page:
    `http://192.168.1.1/cgi-bin/luci/admin/system/flash`

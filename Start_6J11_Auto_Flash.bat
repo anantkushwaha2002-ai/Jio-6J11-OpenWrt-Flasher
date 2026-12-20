@@ -163,8 +163,8 @@ if "!SSH_PORT_OPEN!"=="1" if "!WEB_PORT_OPEN!"=="0" echo [+] SSH port 22 is open
 echo.
 set "ADMIN_PASS="
 if "!SSH_ALREADY_OK!"=="0" if "!WEB_PORT_OPEN!"=="1" (
-    set /p ADMIN_PASS="[*] Enter Jio admin password [Press ENTER for Jiocentrum]: "
-    if not defined ADMIN_PASS set "ADMIN_PASS=Jiocentrum"
+    set /p ADMIN_PASS="[*] Enter Jio admin password [Press ENTER for Admin@2002]: "
+    if not defined ADMIN_PASS set "ADMIN_PASS=Admin@2002"
 )
 
 echo.
@@ -191,7 +191,7 @@ echo [Step 1/4] Unlocking & verifying Root SSH on 192.168.31.1...
 if "!WEB_PORT_OPEN!"=="1" (
     "!PY_CMD!" -B maxshell_daddy.py "admin:!ADMIN_PASS!@192.168.31.1" -ssh
     if errorlevel 1 (
-        echo [-] ERROR: maxshell_daddy.py failed! Verify Jio admin password ^(default: Jiocentrum^).
+        echo [-] ERROR: maxshell_daddy.py failed! Verify Jio admin password ^(default: Admin@2002^).
         pause
         exit /b 1
     )
