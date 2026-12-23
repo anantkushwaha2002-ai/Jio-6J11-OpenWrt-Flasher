@@ -686,7 +686,7 @@ def smart_auto_unlock(host, user, pw, series_label=""):
         "6J01": {"JIDU6J01", "JIDU6201", "JIDU6401", "JIDU6601", "JIDU6701"},
         "6101": {"JIDU6101"},
     }
-    if series_label in allowed_map and hw_model and hw_model != "UNKNOWN":
+    if series_label in allowed_map and hw_model and hw_model.startswith("JIDU"):
         if hw_model not in allowed_map[series_label]:
             err_msg(f"WRONG FLASHER! Connected router is '{hw_model}', but you opened the '{series_label}' flasher!")
             warn_msg("Nothing was modified on router. Please run the matching flasher folder for your model.")
@@ -714,8 +714,10 @@ def smart_auto_unlock(host, user, pw, series_label=""):
     client.run_dos_cmd("dropbear -B")
     if orig_dos is not None:
         try:
+            raw_st = orig_dos.get("synPacketStatus", False)
+            orig_st = raw_st if isinstance(raw_st, bool) else str(raw_st).strip().lower() in ("1", "true", "on", "yes")
             restore_payload = {
-                "synPacketStatus": bool(orig_dos.get("synPacketStatus", False)),
+                "synPacketStatus": orig_st,
                 "synPackets": str(orig_dos.get("synPackets", "128")),
             }
             client.api_req("setDosPreventions", restore_payload, timeout=5)
