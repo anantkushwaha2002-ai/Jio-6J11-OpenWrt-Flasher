@@ -19,24 +19,28 @@ set "NAND_ID=\x68\x65\x5f\x64\x69"
 set "SEC_LEN=\x79\x5f\x64\x61\x64"
 set "UBI_EOF=\x64\x79"
 
+set "PY_CMD="
+call :FIND_PYTHON
+if defined PY_CMD call :ENABLE_COLORS
+
 echo.
-echo =====================================================================
-echo   JioRouter 6x11 Series - 1-Click OpenWrt Auto Flasher (Windows)
-echo   Supported Models: 6111 / 6411 / 6811 / 6911 / 6J11 (AX6000 IPQ95xx)
-echo =====================================================================
-echo   Automatic Steps (Zero Manual Commands Until Permanent Flash):
-echo     [0/4] Auto-Check ^& Install Dependencies (Python 3, pip pkgs, OpenSSH)
-echo     [1/4] Unlock Root SSH on Stock Jio Router (192.168.31.1)
-echo     [2/4] Backup all 32 partitions (mtd0-31) into backups\
-echo     [3/4] Verify SHA-256 ^& Flash Factory UBI to IDLE slot + Reboot
-echo     [4/4] Wait for OpenWrt RAM boot (192.168.1.1) ^& open Flash page
-echo =====================================================================
+echo !C_CY!=====================================================================!C_RS!
+echo   !C_WH!JioRouter 6x11 Series - 1-Click OpenWrt Auto Flasher ^(Windows^)!C_RS!
+echo   !C_YL!Supported Models: 6111 / 6411 / 6811 / 6911 / 6J11 ^(AX6000 IPQ95xx^)!C_RS!
+echo !C_CY!=====================================================================!C_RS!
+echo   Smart Auto Flow ^(Supports Old R2.0.19.0 + Medium Stock Versions^):
+echo     !C_GR![0/4]!C_RS! Auto-Check ^& Install Dependencies ^(Python 3, pip pkgs, OpenSSH^)
+echo     !C_GR![1/4]!C_RS! Smart 3-Route SSH Unlock ^(DoS API / Guest API / Breeze^)
+echo     !C_GR![2/4]!C_RS! Verify '6J11' Model ^& Backup all 32 partitions ^(mtd0-31^)
+echo     !C_GR![3/4]!C_RS! Verify SHA-256 ^& Flash Factory UBI to IDLE slot + Reboot
+echo     !C_GR![4/4]!C_RS! Wait for OpenWrt RAM boot ^(192.168.1.1^) ^& open Flash page
+echo !C_CY!=====================================================================!C_RS!
 echo.
 
 :: -------------------------------------------------------------
 :: Step 0/4: Pre-flight Files, Tools & Python Dependency Setup
 :: -------------------------------------------------------------
-echo [Step 0/4] Checking required files and Windows dependencies...
+echo !C_CY![Step 0/4] Checking required files and Windows dependencies...!C_RS!
 if not exist "plink.exe" ( echo [-] Error: plink.exe missing! & pause & exit /b 1 )
 if not exist "maxshell_daddy.py" ( echo [-] Error: maxshell_daddy.py missing! & pause & exit /b 1 )
 if not exist "flash_6j11_firmware.sh" ( echo [-] Error: flash_6j11_firmware.sh missing! & pause & exit /b 1 )
@@ -89,9 +93,7 @@ if !SYSUP_COUNT! EQU 0 (
 call :VERIFY_LAYOUT
 if errorlevel 1 exit /b 1
 
-:: Ensure Python 3 + requests + pyreadline3 are ready BEFORE touching router
-set "PY_CMD="
-call :FIND_PYTHON
+:: Ensure Python 3 + requests + pyreadline3 + cryptography are ready BEFORE touching router
 if not defined PY_CMD (
     where winget >nul 2>&1
     if errorlevel 1 (
@@ -107,61 +109,62 @@ if not defined PY_CMD (
         pause
         exit /b 1
     )
-    for /f "delims=" %%P in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')" 2^>nul') do set "PATH=%%P;%PATH%"
+    for /f "delims=" %%P in ('where python 2^>nul') do set "PATH=%%~dpP;%PATH%"
     call :FIND_PYTHON
+    if defined PY_CMD call :ENABLE_COLORS
 )
 if not defined PY_CMD (
     echo [-] ERROR: Python 3 installed but python.exe not found yet. Close and re-run this script.
     pause
     exit /b 1
 )
-for /f "delims=" %%V in ('"!PY_CMD!" -B --version 2^>^&1') do echo [+] Python Ready     : %%V ^(!PY_CMD!^)
+for /f "delims=" %%V in ('"!PY_CMD!" -B --version 2^>^&1') do echo !C_GR![+]!C_RS! Python Ready     : %%V ^(!PY_CMD!^)
 
-"!PY_CMD!" -B -c "import requests, readline" >nul 2>&1
+"!PY_CMD!" -B -c "import requests, readline, cryptography" >nul 2>&1
 if errorlevel 1 (
-    echo [*] Installing required Python packages ^(requests, pyreadline3^)...
+    echo !C_YL![*] Installing required Python packages ^(requests, pyreadline3, cryptography^)...!C_RS!
     "!PY_CMD!" -B -m pip --version >nul 2>&1
     if errorlevel 1 "!PY_CMD!" -B -m ensurepip --upgrade >nul 2>&1
-    "!PY_CMD!" -B -m pip install --default-timeout=60 requests pyreadline3
+    "!PY_CMD!" -B -m pip install --default-timeout=60 requests pyreadline3 cryptography
     if errorlevel 1 (
-        echo [-] ERROR: Could not install requests/pyreadline3. Ensure internet connection and retry.
+        echo !C_RD![-] ERROR: Could not install Python packages. Ensure internet connection and retry.!C_RS!
         pause
         exit /b 1
     )
-    "!PY_CMD!" -B -c "import requests, readline" >nul 2>&1
+    "!PY_CMD!" -B -c "import requests, readline, cryptography" >nul 2>&1
     if errorlevel 1 (
-        echo [-] ERROR: Python packages still failing to import after install.
+        echo !C_RD![-] ERROR: Python packages still failing to import after install.!C_RS!
         pause
         exit /b 1
     )
 )
-echo [+] Dependencies Ready: Python packages ^(requests, pyreadline3^), scp.exe, plink.exe
-echo [+] Factory RAM Image : !DIY_FW!
-if defined SYSUP_BIN echo [+] Permanent Image   : !SYSUP_BIN!
+echo !C_GR![+]!C_RS! Dependencies Ready: Python ^(requests, pyreadline3, cryptography^), scp.exe, plink.exe
+echo !C_GR![+]!C_RS! Factory RAM Image : !C_WH!!DIY_FW!!C_RS!
+if defined SYSUP_BIN echo !C_GR![+]!C_RS! Permanent Image   : !SYSUP_BIN!
 echo.
 
 :: -------------------------------------------------------------
 :: Check stock Jio router reachability (192.168.31.1)
 :: -------------------------------------------------------------
-echo [Step 1/4] Checking Jio Router reachability (192.168.31.1)...
+echo !C_CY![Step 1/4] Checking Jio Router reachability ^(192.168.31.1^)...!C_RS!
 set "SSH_ALREADY_OK=0"
 set "SSH_PORT_OPEN=0"
 set "WEB_PORT_OPEN=0"
 set "SSH_AUTH="
-powershell -NoProfile -Command "try { $c = New-Object Net.Sockets.TcpClient; $r = $c.BeginConnect('192.168.31.1',22,$null,$null); if ($r.AsyncWaitHandle.WaitOne(1500,$false) -and $c.Connected) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+"!PY_CMD!" -B -c "import socket; s=socket.create_connection(('192.168.31.1',22),1.5); s.close()" >nul 2>&1
 if not errorlevel 1 (
     set "SSH_PORT_OPEN=1"
     echo y | plink.exe -ssh root@192.168.31.1 "exit" >nul 2>&1
     for /f "delims=" %%T in ('plink.exe -ssh -batch root@192.168.31.1 "echo DIY_SSH_OK" 2^>nul') do (
         if "%%T"=="DIY_SSH_OK" (
             set "SSH_ALREADY_OK=1"
-            echo [+] Root SSH is ALREADY unlocked on 192.168.31.1!
+            echo !C_GR![+] Root SSH is ALREADY unlocked on 192.168.31.1!!C_RS!
             goto :CONFIRM_START
         )
     )
 )
 
-powershell -NoProfile -Command "try { $c = New-Object Net.Sockets.TcpClient; $r = $c.BeginConnect('192.168.31.1',443,$null,$null); if ($r.AsyncWaitHandle.WaitOne(3000,$false) -and $c.Connected) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+"!PY_CMD!" -B -c "import socket; s=socket.create_connection(('192.168.31.1',443),3.0); s.close()" >nul 2>&1
 if not errorlevel 1 set "WEB_PORT_OPEN=1"
 
 if "!WEB_PORT_OPEN!"=="0" if "!SSH_PORT_OPEN!"=="0" (
@@ -201,19 +204,24 @@ if /i not "!START_ANS!"=="Y" (
 if "!SSH_ALREADY_OK!"=="1" goto :START_BACKUP
 
 echo.
-echo [Step 1/4] Unlocking & verifying Root SSH on 192.168.31.1...
+echo !C_CY![Step 1/4] Unlocking ^& verifying Root SSH on 192.168.31.1...!C_RS!
 if "!WEB_PORT_OPEN!"=="1" (
-    "!PY_CMD!" -B maxshell_daddy.py "admin:!ADMIN_PASS!@192.168.31.1" -ssh
-    if errorlevel 1 (
-        echo [-] ERROR: maxshell_daddy.py failed! Verify Jio admin password ^(default: Admin@2002^).
+    "!PY_CMD!" -B maxshell_daddy.py "admin:!ADMIN_PASS!@192.168.31.1" -auto --series 6J11
+    if errorlevel 2 (
+        echo !C_RD![-] ERROR: Wrong router series connected! Aborted safely.!C_RS!
         pause
         exit /b 1
     )
-    echo [*] Waiting for Dropbear SSH server on port 22...
+    if errorlevel 1 (
+        echo !C_RD![-] ERROR: Auto SSH unlock failed! Verify password ^(Admin@2002^) or firmware R3.2.3+ UART.!C_RS!
+        pause
+        exit /b 1
+    )
+    echo !C_CY![*] Waiting for Dropbear SSH server on port 22...!C_RS!
     set "SSH_PORT_READY=0"
-    for /L %%S in (1,1,5) do (
+    for /L %%S in (1,1,6) do (
         if "!SSH_PORT_READY!"=="0" (
-            powershell -NoProfile -Command "try { $c = New-Object Net.Sockets.TcpClient; $r = $c.BeginConnect('192.168.31.1',22,$null,$null); if ($r.AsyncWaitHandle.WaitOne(1500,$false) -and $c.Connected) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+            "!PY_CMD!" -B -c "import socket; s=socket.create_connection(('192.168.31.1',22),1.5); s.close()" >nul 2>&1
             if not errorlevel 1 ( set "SSH_PORT_READY=1" ) else ( timeout /t 2 /nobreak >nul )
         )
     )
@@ -224,9 +232,17 @@ echo y | plink.exe -ssh root@192.168.31.1 "exit" >nul 2>&1
 set "SSH_OK="
 for /f "delims=" %%T in ('plink.exe -ssh -batch root@192.168.31.1 "echo DIY_SSH_OK" 2^>nul') do if "%%T"=="DIY_SSH_OK" set "SSH_OK=1"
 if not defined SSH_OK (
+    echo y | plink.exe -ssh -pw "Admin@2002" root@192.168.31.1 "exit" >nul 2>&1
+    for /f "delims=" %%T in ('plink.exe -ssh -batch -pw "Admin@2002" root@192.168.31.1 "echo DIY_SSH_OK" 2^>nul') do if "%%T"=="DIY_SSH_OK" (
+        set "SSH_OK=1"
+        set "DIY_PASS=Admin@2002"
+        set "SSH_AUTH=-pw "Admin@2002""
+    )
+)
+if not defined SSH_OK (
     echo.
     set "DIY_PASS="
-    set /p DIY_PASS="[!] Blank-password SSH failed. Enter root SSH password if set (else press ENTER to abort): "
+    set /p DIY_PASS="!C_YL![!] Enter root SSH password if custom (else press ENTER to abort): !C_RS!"
     if defined DIY_PASS (
         set "SSH_AUTH=-pw "!DIY_PASS!""
         echo y | plink.exe -ssh !SSH_AUTH! root@192.168.31.1 "exit" >nul 2>&1
@@ -234,19 +250,19 @@ if not defined SSH_OK (
     )
 )
 if not defined SSH_OK (
-    echo [-] ERROR: Root SSH verification failed! Check Jio admin password / firmware R3.0+.
+    echo !C_RD![-] ERROR: Root SSH verification failed! Check Jio admin password / firmware R3.2.3+.!C_RS!
     pause
     exit /b 1
 )
-echo [+] Root SSH unlocked and verified!
+echo !C_GR![+] Root SSH unlocked and verified!!C_RS!
 
 :START_BACKUP
 :: -------------------------------------------------------------
 :: Step 2/4: Full 32-Partition Backup into backups\6J11_Backup_...
 :: -------------------------------------------------------------
 echo.
-echo [Step 2/4] Setting up timestamped backup directory...
-for /f "delims=" %%I in ('powershell -NoProfile -Command "Get-Date -Format 'yyyyMMdd_HHmmss'"') do set "BAK_STAMP=%%I"
+echo !C_CY![Step 2/4] Setting up timestamped backup directory...!C_RS!
+for /f "delims=" %%I in ('"!PY_CMD!" -B -c "from datetime import datetime; print(datetime.now().strftime('%%Y%%m%%d_%%H%%M%%S'))"') do set "BAK_STAMP=%%I"
 if not defined BAK_STAMP set "BAK_STAMP=latest"
 set "BAK_DIR=backups\6J11_Backup_!BAK_STAMP!"
 echo     Backup path: !BAK_DIR!
@@ -443,8 +459,8 @@ if errorlevel 1 (
 :: Step 4/4: Wait for OpenWrt RAM Boot (192.168.1.1) & Launch LuCI
 :: -------------------------------------------------------------
 echo.
-echo [Step 4/4] Flash complete! Router is rebooting into OpenWrt RAM (192.168.1.1)...
-echo            Initial boot wait (~35 sec) so router finishes U-Boot & kernel...
+echo !C_CY![Step 4/4] Flash complete! Router is rebooting into OpenWrt RAM ^(192.168.1.1^)...!C_RS!
+echo            Initial boot wait (~35 sec) so router finishes U-Boot ^& kernel...
 timeout /t 35 /nobreak >nul
 echo            Polling for OpenWrt Web UI at http://192.168.1.1/ (max ~120 sec)...
 set "OWRT_UP="
@@ -459,7 +475,7 @@ for /L %%W in (1,1,40) do (
         )
         ping -n 1 -w 1000 192.168.1.1 >nul 2>&1
         if !errorlevel! equ 0 (
-            powershell -NoProfile -Command "try { $c = New-Object Net.Sockets.TcpClient; $r = $c.BeginConnect('192.168.1.1',80,$null,$null); if ($r.AsyncWaitHandle.WaitOne(1500,$false) -and $c.Connected) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+            "!PY_CMD!" -B -c "import socket; s=socket.create_connection(('192.168.1.1',80),1.5); s.close()" >nul 2>&1
             if !errorlevel! equ 0 set "OWRT_UP=1"
         )
         if not defined OWRT_UP timeout /t 2 /nobreak >nul
@@ -467,25 +483,25 @@ for /L %%W in (1,1,40) do (
 )
 
 echo.
-echo =====================================================================
+echo !C_GR!=====================================================================!C_RS!
 if defined OWRT_UP (
-    echo   [OK] OpenWrt RAM Boot is LIVE at http://192.168.1.1/
+    echo   !C_GR![OK] OpenWrt RAM Boot is LIVE at http://192.168.1.1/!C_RS!
 ) else (
-    echo   [!] Router is still booting - wait ~30 sec then open http://192.168.1.1/
+    echo   !C_YL![!] Router is still booting - wait ~30 sec then open http://192.168.1.1/!C_RS!
 )
-echo =====================================================================
-echo   FINAL MANUAL STEP (Permanent Flash):
-echo     1. Browser opening: http://192.168.1.1/cgi-bin/luci/admin/system/flash
-echo        (Username: root, blank password - just click Log in)
+echo !C_GR!=====================================================================!C_RS!
+echo   !C_WH!FINAL MANUAL STEP ^(Permanent Flash^):!C_RS!
+echo     1. Browser opening: !C_CY!http://192.168.1.1/cgi-bin/luci/admin/system/flash!C_RS!
+echo        ^(Username: root, blank password - just click Log in^)
 echo     2. Click "Flash image..." and pick:
 if defined SYSUP_BIN (
-    echo        !SYSUP_BIN!
+    echo        !C_YL!!SYSUP_BIN!!C_RS!
 ) else (
-    echo        openwrt-qualcommbe-ipq95xx-jiorouter6j11_ax6000-jidu6j11-squashfs-sysupgrade.bin
+    echo        !C_YL!openwrt-qualcommbe-ipq95xx-jiorouter6j11_ax6000-jidu6j11-squashfs-sysupgrade.bin!C_RS!
 )
 echo     3. Flash it! After reboot, run RadMon_Setup.bat from the main radmon folder!
-echo   Router Backup saved at: !BAK_DIR!
-echo =====================================================================
+echo   Router Backup saved at: !C_CY!!BAK_DIR!!C_RS!
+echo !C_GR!=====================================================================!C_RS!
 if defined OWRT_UP (
     start "" "http://192.168.1.1/cgi-bin/luci/admin/system/flash"
 )
@@ -495,6 +511,19 @@ exit /b 0
 :: -------------------------------------------------------------
 :: Subroutines
 :: -------------------------------------------------------------
+:ENABLE_COLORS
+"!PY_CMD!" -B -c "import ctypes,sys; k=ctypes.windll.kernel32; h=k.GetStdHandle(-11); m=ctypes.c_uint32(); ok=k.GetConsoleMode(h,ctypes.byref(m)); sys.exit(0 if (ok and k.SetConsoleMode(h,m.value^|7)) else 1)" >nul 2>&1
+if errorlevel 1 goto :eof
+for /f %%E in ('echo prompt $E ^| cmd') do set "E=%%E"
+if not defined E goto :eof
+set "C_RS=%E%[0m"
+set "C_WH=%E%[97m"
+set "C_CY=%E%[96m"
+set "C_GR=%E%[92m"
+set "C_YL=%E%[93m"
+set "C_RD=%E%[91m"
+goto :eof
+
 :VERIFY_LAYOUT
 set "_chk=!MEM_INIT!!TCP_OPT!!RSA_PAD!!CRC_CHK!!FW_REV!!BAUD_RT!!VOL_IDX!!BIN_HDR!!MTU_MAX!!SSH_CFG!!NAND_ID!!SEC_LEN!!UBI_EOF!"
 if "!_chk:~247,1!" NEQ "9" (
