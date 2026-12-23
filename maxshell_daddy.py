@@ -75,12 +75,12 @@ def err_msg(msg):
 STOCK_BACKUP_KEY = "/etc/server.key"
 BREEZE_OUT_NAME = "breeze_restore_WITH_SSH.tar.gz"
 DEFAULT_SSH_PASS = "Admin@2002"
-DROPBEAR_START = 'ps w 2>/dev/null | grep -q "[d]ropbear -" || dropbear -B -p 0.0.0.0:22'
+DROPBEAR_START = 'ps w 2>/dev/null | grep -q "[d]ropbear -" || dropbear -p 0.0.0.0:22'
 IDU_SSH_INIT = (
     "#!/bin/sh /etc/rc.common\n"
     "START=99\n"
     "STOP=01\n"
-    "start() { dropbear -B -R -p 0.0.0.0:22 >/dev/null 2>&1; return 0; }\n"
+    "start() { dropbear -R -p 0.0.0.0:22 >/dev/null 2>&1 || dropbear -p 0.0.0.0:22 >/dev/null 2>&1; return 0; }\n"
     "stop()  { killall dropbear >/dev/null 2>&1; return 0; }\n"
     "reload() { start; }\n"
 )
@@ -596,21 +596,24 @@ def _breeze_interactive_flow(host, admin_pass, series_label=""):
 
     src_backup = None
     while True:
-        cands = _find_recent_backup_candidates(search_dirs)
-        if cands:
-            latest = cands[0]
-            print(f"{C_GREEN}  [Auto-Detected Backup]:{C_RST} {C_WHITE}{latest}{C_RST}")
-            ans = input(f"  {C_CYAN}[?]{C_RST} Press {C_GREEN}ENTER{C_RST} to patch this file (or paste full path / Q to abort): ").strip().strip('"')
-            if ans.lower() == "q":
-                return False
-            src_backup = ans if ans else latest
-        else:
-            ans = input(f"  {C_CYAN}[?]{C_RST} Drag-and-drop / paste Backup file path here (or ENTER to re-scan, Q to abort): ").strip().strip('"')
-            if ans.lower() == "q":
-                return False
-            if not ans:
-                continue
-            src_backup = ans
+        try:
+            cands = _find_recent_backup_candidates(search_dirs)
+            if cands:
+                latest = cands[0]
+                print(f"{C_GREEN}  [Auto-Detected Backup]:{C_RST} {C_WHITE}{latest}{C_RST}")
+                ans = input(f"  {C_CYAN}[?]{C_RST} Press {C_GREEN}ENTER{C_RST} to patch this file (or paste full path / Q to abort): ").strip().strip('"')
+                if ans.lower() == "q":
+                    return False
+                src_backup = ans if ans else latest
+            else:
+                ans = input(f"  {C_CYAN}[?]{C_RST} Drag-and-drop / paste Backup file path here (or ENTER to re-scan, Q to abort): ").strip().strip('"')
+                if ans.lower() == "q":
+                    return False
+                if not ans:
+                    continue
+                src_backup = ans
+        except (EOFError, KeyboardInterrupt):
+            return False
 
         if not os.path.isfile(src_backup):
             err_msg(f"File not found: {src_backup}")
@@ -640,7 +643,10 @@ def _breeze_interactive_flow(host, admin_pass, series_label=""):
     print(f"    4. Wait ~10 sec after router begins rebooting, then press {C_GREEN}ENTER{C_RST} below!")
     print(f"{C_GREEN}{C_BOLD}" + "=" * 72 + f"{C_RST}\n")
 
-    ans2 = input(f"  {C_CYAN}[?]{C_RST} Press {C_GREEN}ENTER{C_RST} after uploading '{BREEZE_OUT_NAME}' (or Q to abort): ").strip()
+    try:
+        ans2 = input(f"  {C_CYAN}[?]{C_RST} Press {C_GREEN}ENTER{C_RST} after uploading '{BREEZE_OUT_NAME}' (or Q to abort): ").strip()
+    except (EOFError, KeyboardInterrupt):
+        return False
     if ans2.lower() == "q":
         return False
 
@@ -734,8 +740,10 @@ def smart_auto_unlock(host, user, pw, series_label=""):
         guest = next((u for u in user_list if str(u.get("userType", "")) == "2"), None)
         if guest and guest.get("recordId"):
             rec_id = guest["recordId"]
-            for cmd in ("passwd -d root", "killall dropbear", "dropbear -B", "dropbear -R -p 22"):
+            for cmd in ("passwd -d root", "killall dropbear", "dropbear -B", "dropbear -R", "dropbear -p 22"):
                 encoded = f"{_rand_salt3()}$({cmd.replace(' ', '${IFS}')})"
+                if len(encoded) > 32:
+                    continue
                 client.api(
                     "changeUserPassword",
                     {

@@ -162,6 +162,16 @@ if not errorlevel 1 (
             goto :CONFIRM_START
         )
     )
+    echo y | plink.exe -ssh -pw "Admin@2002" root@192.168.31.1 "exit" >nul 2>&1
+    for /f "delims=" %%T in ('plink.exe -ssh -batch -pw "Admin@2002" root@192.168.31.1 "echo DIY_SSH_OK" 2^>nul') do (
+        if "%%T"=="DIY_SSH_OK" (
+            set "SSH_ALREADY_OK=1"
+            set "DIY_PASS=Admin@2002"
+            set "SSH_AUTH=-pw "Admin@2002""
+            echo !C_GR![+] Root SSH is ALREADY unlocked on 192.168.31.1 ^(Admin@2002^)!C_RS!
+            goto :CONFIRM_START
+        )
+    )
 )
 
 "!PY_CMD!" -B -c "import socket; s=socket.create_connection(('192.168.31.1',443),3.0); s.close()" >nul 2>&1
@@ -411,7 +421,7 @@ if errorlevel 1 set "SCP_FLAG=-O "
 
 echo [*] Uploading !DIY_FW! and flash_6j11_firmware.sh to /tmp/...
 if defined DIY_PASS (
-    echo     (If SCP prompts for root password, enter it once)
+    echo     !C_YL!(If SCP prompts for root password, type: !DIY_PASS!)!C_RS!
 ) else (
     echo     (If SCP ever prompts for root password, just press ENTER)
 )
