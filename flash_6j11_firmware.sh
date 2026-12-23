@@ -37,8 +37,26 @@ DIY_IMG=$(ls /tmp/*factory.ubi 2>/dev/null | head -n "${#MEM_INIT}")
 if [ -z "$DIY_IMG" ] || [ ! -f "$DIY_IMG" ]; then
     _abort "factory.ubi not found in /tmp (or more than one is present)!"
 fi
+case "$(basename "$DIY_IMG" | tr 'A-Z' 'a-z')" in
+    *6j01*|*6101*) _abort "Wrong firmware file '$DIY_IMG' (6J01/6101 image on 6J11 script)!" ;;
+esac
 echo "[+] Identified factory image: $DIY_IMG"
 sleep 1
+
+# Hardware / partition guard: allow ONLY Jio 6J11 series (Qualcomm IPQ95xx)
+if grep -q '"ubi2"' /proc/mtd 2>/dev/null; then
+    _abort "Detected 'ubi2' in /proc/mtd (MediaTek 6J01/6101 router, NOT 6J11)!"
+fi
+if ! grep -q '"rootfs"' /proc/mtd 2>/dev/null || ! grep -q '"rootfs_1"' /proc/mtd 2>/dev/null; then
+    _abort "Missing rootfs/rootfs_1 in /proc/mtd - this is not a Jio 6J11 Qualcomm router!"
+fi
+if [ -r /tmp/deviceModel ]; then
+    _DEV_MODEL=$(tr -d ' \r\n\t' < /tmp/deviceModel 2>/dev/null | tr 'a-z' 'A-Z')
+    case "$_DEV_MODEL" in
+        ""|JIDU6J11|JIDU6111|JIDU6411|JIDU6611|JIDU6711|JIDU6811|JIDU6911) ;;
+        *) _abort "Unsupported router model '$_DEV_MODEL' for 6J11 flasher!" ;;
+    esac
+fi
 
 # Volume index mapping
 BAUD_RT="\x59\x20\x63\x68\x61"

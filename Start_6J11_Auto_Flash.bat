@@ -60,6 +60,20 @@ for %%f in (*factory.ubi) do (
 if !UBI_COUNT! EQU 0 ( echo [-] Error: *factory.ubi image not found in this folder! & pause & exit /b 1 )
 if !UBI_COUNT! GTR 1 ( echo [-] Error: Multiple *factory.ubi files found ^(!UBI_COUNT!^). Keep ONLY ONE factory.ubi! & pause & exit /b 1 )
 
+echo "!DIY_FW!" | findstr /i "6j01 6101" >nul 2>&1
+if not errorlevel 1 (
+    echo [-] ERROR: !DIY_FW! is a MediaTek ^(6J01/6101^) firmware, NOT Jio 6J11!
+    echo     Never flash 6J01/6101 firmware onto a Qualcomm 6J11 router.
+    pause
+    exit /b 1
+)
+echo "!DIY_FW!" | findstr /i "6j11 ipq95" >nul 2>&1
+if errorlevel 1 (
+    echo [-] ERROR: !DIY_FW! does not look like a JioRouter 6J11 ^(*6j11*factory.ubi^) image!
+    pause
+    exit /b 1
+)
+
 set "SYSUP_BIN="
 set /a SYSUP_COUNT=0
 for %%f in (*sysupgrade.bin) do (
@@ -237,6 +251,44 @@ if not defined BAK_STAMP set "BAK_STAMP=latest"
 set "BAK_DIR=backups\6J11_Backup_!BAK_STAMP!"
 echo     Backup path: !BAK_DIR!
 if not exist "!BAK_DIR!\mtd_backups" mkdir "!BAK_DIR!\mtd_backups"
+
+echo [*] Verifying Jio 6J11 hardware model and MTD partition layout...
+plink.exe -ssh -batch !SSH_AUTH! root@192.168.31.1 "cat /proc/mtd" > "!BAK_DIR!\6J11_proc_mtd.txt"
+if !ERRORLEVEL! NEQ 0 ( echo [-] ERROR: Failed to read /proc/mtd from router! & pause & exit /b 1 )
+
+findstr /c:"\"ubi2\"" "!BAK_DIR!\6J11_proc_mtd.txt" >nul 2>&1
+if not errorlevel 1 (
+    echo [-] ERROR: Detected MediaTek partition 'ubi2' ^(6J01 / 6101 router^) on 192.168.31.1!
+    echo     Use Jio_6J01_OpenWrt_Flasher for 6J01 routers. Aborting safely before backup/flash.
+    pause
+    exit /b 1
+)
+findstr /c:"\"rootfs_1\"" "!BAK_DIR!\6J11_proc_mtd.txt" >nul 2>&1
+if errorlevel 1 (
+    echo [-] ERROR: Partition 'rootfs_1' missing in /proc/mtd - NOT a Jio 6J11 router!
+    type "!BAK_DIR!\6J11_proc_mtd.txt"
+    pause
+    exit /b 1
+)
+
+set "ROUTER_MODEL="
+for /f "delims=" %%M in ('plink.exe -ssh -batch !SSH_AUTH! root@192.168.31.1 "cat /tmp/deviceModel 2>/dev/null" 2^>nul') do set "ROUTER_MODEL=%%M"
+if defined ROUTER_MODEL (
+    echo !ROUTER_MODEL!> "!BAK_DIR!\6J11_device_model.txt"
+    set "MODEL_OK=0"
+    for %%A in (JIDU6J11 JIDU6111 JIDU6411 JIDU6611 JIDU6711 JIDU6811 JIDU6911) do (
+        if /i "!ROUTER_MODEL!"=="%%A" set "MODEL_OK=1"
+    )
+    if "!MODEL_OK!"=="0" (
+        echo [-] ERROR: Connected router is '!ROUTER_MODEL!', NOT a supported Jio 6J11 series model!
+        echo     Supported 6J11 models: JIDU6J11, JIDU6111, JIDU6411, JIDU6611, JIDU6711, JIDU6811, JIDU6911.
+        pause
+        exit /b 1
+    )
+    echo [+] Confirmed Router Model: !ROUTER_MODEL! ^(6J11 series^)
+) else (
+    echo [+] Confirmed Qualcomm 6J11 MTD partition layout ^('rootfs' + 'rootfs_1' present^).
+)
 
 echo [*] Extracting MFG strings and checking uboot credentials...
 plink.exe -ssh -batch !SSH_AUTH! root@192.168.31.1 "strings /dev/mtd27; echo; echo === UBOOT CREDENTIALS ===; RES=$(jioMfgData get all 2>/dev/null | grep -i 'ubootPasswd'); VAL=$(echo \"$RES\" | cut -d'|' -f2 | tr -d ' \r\n\t'); if [ -z \"$VAL\" ]; then echo 'No uboot password found'; else echo \"$RES\"; fi" > "!BAK_DIR!\6J11_strings.txt"
